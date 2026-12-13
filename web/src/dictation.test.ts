@@ -140,3 +140,11 @@ test('logs never include the dictated text', () => {
   assert.ok(logs.length > 0);
   assert.ok(logs.every((line) => !line.includes('secret')));
 });
+
+test('a replacement of the held text sends deletes before the new text', () => {
+  const { textarea, dictate, settle, sent } = setup();
+  textarea.value = 'teh ';
+  dictate('the ', 'insertReplacementText');
+  settle();
+  assert.deepStrictEqual(sent, ['\x7f\x7f\x7fhe ']);
+});

@@ -8,6 +8,7 @@ const MODULES: Readonly<Record<string, string>> = {
   ServiceWorkerPush: 'sw.js',
   Spring: 'spring.js',
   Attempts: 'attempts.js',
+  TextEdit: 'textedit.js',
   Dictation: 'dictation.js',
   Dock: 'dock.js',
   Flick: 'flick.js',

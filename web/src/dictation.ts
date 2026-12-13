@@ -62,8 +62,9 @@ const Dictation = (() => {
       if (timer !== null) clearTimer(timer);
       timer = null;
       holding = false;
-      const text = textarea.value.slice(baseline.length);
+      const final = textarea.value;
       textarea.value = '';
+      const text = TextEdit.between(baseline, final);
       log('itty: dictation settled', text.length, 'chars');
       if (text) send(text);
     };
