@@ -19,6 +19,7 @@ const MODULES: Readonly<Record<string, string>> = {
   Mouse: 'mouse.js',
   PillLayout: 'pilllayout.js',
   PredictiveText: 'predictive.js',
+  NativeInput: 'nativeinput.js',
   MenuPlacement: 'menuplacement.js',
   Repeat: 'repeat.js',
   Reposition: 'reposition.js',

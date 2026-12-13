@@ -5,6 +5,7 @@ type FailedAttempt = Extract<AttemptResult<string>, { status: typeof AttemptStat
   const UNLOCK_TIMEOUT_MS = 30000;
   const UNLOCK_PRESSED_SCALE = 0.97;
   const DOCK_HANDLE_PRESSED_SCALE = 0.92;
+  const PREDICTIVE_SETTLE_MS = 150;
   const SCREEN_SELECTOR = '.xterm-screen';
 
   const Id = Object.freeze({
@@ -120,6 +121,7 @@ type FailedAttempt = Extract<AttemptResult<string>, { status: typeof AttemptStat
     storage: localStorage,
     key: StorageKey.predictiveText,
     onChange: () => {
+      termTextarea.value = '';
       if (keyboard.isShowing()) keyboard.show();
     },
   });
@@ -263,7 +265,21 @@ type FailedAttempt = Extract<AttemptResult<string>, { status: typeof AttemptStat
   }
 
   term.onData((data) => sendText(keyBar.applyCtrl(data)));
-  Dictation.create({ root: termElement, textarea: termTextarea, send: (text) => term.input(text, true) });
+  Dictation.create({
+    root: termElement,
+    textarea: termTextarea,
+    send: (text) => term.input(text, true),
+    settleMs: () => (predictive.enabled() ? PREDICTIVE_SETTLE_MS : Dictation.SETTLE_MS),
+    keepText: () => predictive.enabled(),
+    holdsInputType: (inputType) => !predictive.enabled() || Dictation.isCompositionInput(inputType),
+  });
+  const nativeInput = NativeInput.create({
+    root: termElement,
+    textarea: termTextarea,
+    active: () => predictive.enabled(),
+    send: (text) => term.input(text, true),
+  });
+  term.attachCustomKeyEventHandler((event) => nativeInput.terminalHandles(event));
   term.onResize(sendResize);
   function fitToViewport() {
     const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;

@@ -11,6 +11,7 @@ const Dom = (() => {
         click: 'click',
         keyDown: 'keydown',
         keyUp: 'keyup',
+        keyPress: 'keypress',
         beforeInput: 'beforeinput',
         input: 'input',
         compositionStart: 'compositionstart',

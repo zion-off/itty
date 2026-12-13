@@ -57,6 +57,7 @@ interface XtermTerminal {
   write(data: string | Uint8Array): void;
   input(data: string, wasUserInput?: boolean): void;
   reset(): void;
+  attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean): void;
   onData(listener: (data: string) => void): XtermDisposable;
   onResize(listener: (size: { cols: number; rows: number }) => void): XtermDisposable;
 }
