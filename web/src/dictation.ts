@@ -19,7 +19,9 @@ interface DictationOptions {
   root: DictationRoot;
   textarea: DictationTextarea;
   send: (text: string) => void;
-  settleMs?: number;
+  settleMs?: number | (() => number);
+  keepText?: () => boolean;
+  holdsInputType?: (inputType: string) => boolean;
   setTimer?: SetTimer;
   clearTimer?: ClearTimer;
   log?: (...args: unknown[]) => void;
@@ -33,7 +35,9 @@ interface DictationInstance {
 const Dictation = (() => {
   const SETTLE_MS = 1000;
   const CAPTURE = true;
-  const INPUT_TYPES = new Set(['insertText', 'insertReplacementText', 'insertCompositionText', 'insertFromComposition']);
+  const COMPOSITION_INPUT_TYPES = new Set(['insertCompositionText', 'insertFromComposition']);
+  const INPUT_TYPES = new Set(['insertText', 'insertReplacementText', ...COMPOSITION_INPUT_TYPES]);
+  const isCompositionInput = (inputType: string) => COMPOSITION_INPUT_TYPES.has(inputType);
   const INPUT_EVENTS = [Dom.event.beforeInput, Dom.event.input];
   const COMPOSITION_EVENTS = [Dom.event.compositionStart, Dom.event.compositionUpdate, Dom.event.compositionEnd];
 
@@ -42,6 +46,8 @@ const Dictation = (() => {
     textarea,
     send,
     settleMs = SETTLE_MS,
+    keepText = () => false,
+    holdsInputType = () => true,
     setTimer = setTimeout,
     clearTimer = clearTimeout,
     log = console.info,
@@ -63,7 +69,7 @@ const Dictation = (() => {
       timer = null;
       holding = false;
       const final = textarea.value;
-      textarea.value = '';
+      if (!keepText()) textarea.value = '';
       const text = TextEdit.between(baseline, final);
       log('itty: dictation settled', text.length, 'chars');
       if (text) send(text);
@@ -76,12 +82,14 @@ const Dictation = (() => {
         log('itty: dictation started');
       }
       if (timer !== null) clearTimer(timer);
-      timer = setTimer(flush, settleMs);
+      timer = setTimer(flush, typeof settleMs === 'function' ? settleMs() : settleMs);
     };
 
+    const isHeldInput = (inputType: string | undefined) =>
+      inputType !== undefined && INPUT_TYPES.has(inputType) && holdsInputType(inputType);
+
     const startsWithoutKeystroke = (event: DictationEvent) =>
-      !keyIsDown &&
-      (event.type === Dom.event.compositionStart || (event.inputType !== undefined && INPUT_TYPES.has(event.inputType)));
+      !keyIsDown && (event.type === Dom.event.compositionStart || isHeldInput(event.inputType));
 
     const intercept: DictationHandler = (event) => {
       if (!holding && !startsWithoutKeystroke(event)) return;
@@ -103,7 +111,7 @@ const Dictation = (() => {
     return { flush, isHolding: () => holding };
   };
 
-  return { create, SETTLE_MS };
+  return { create, isCompositionInput, SETTLE_MS };
 })();
 
 if (typeof module !== 'undefined') module.exports = Dictation;

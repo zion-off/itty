@@ -5,7 +5,13 @@ interface FakeEvent extends DictationEvent {
   stopped: boolean;
 }
 
-const setup = () => {
+const setup = (
+  options: {
+    settleMs?: number | (() => number);
+    keepText?: () => boolean;
+    holdsInputType?: (inputType: string) => boolean;
+  } = {},
+) => {
   const textarea = { value: '' };
   const listeners = new Map<string, DictationHandler[]>();
   const root = {
@@ -13,14 +19,17 @@ const setup = () => {
       listeners.set(type, [...(listeners.get(type) || []), handler]),
   };
   let timer: (() => void) | null = null;
+  const delays: number[] = [];
   const sent: string[] = [];
   const logs: string[] = [];
   Dictation.create({
     root,
     textarea,
     send: (text) => sent.push(text),
-    setTimer: (fn: () => void) => {
+    ...options,
+    setTimer: (fn: () => void, ms?: number) => {
       timer = fn;
+      delays.push(ms ?? -1);
       return 1;
     },
     clearTimer: () => (timer = null),
@@ -46,7 +55,7 @@ const setup = () => {
     dispatch('input', { inputType });
     return event;
   };
-  return { textarea, dispatch, dictate, sent, logs, settle: () => timer && timer(), pending: () => timer !== null };
+  return { textarea, dispatch, dictate, sent, logs, delays, settle: () => timer && timer(), pending: () => timer !== null };
 };
 
 test('revisions of dictated text are held and only the final text is sent', () => {
@@ -139,6 +148,69 @@ test('logs never include the dictated text', () => {
   settle();
   assert.ok(logs.length > 0);
   assert.ok(logs.every((line) => !line.includes('secret')));
+});
+
+test('a settle delay given as a function is read each time input is held', () => {
+  let delay = 150;
+  const { dictate, delays } = setup({ settleMs: () => delay });
+  dictate('a');
+  assert.strictEqual(delays.at(-1), 150);
+  delay = 1000;
+  dictate('ab', 'insertReplacementText');
+  assert.strictEqual(delays.at(-1), 1000);
+});
+
+test('the text stays in the textarea after settling when it is kept', () => {
+  const { dictate, settle, sent, textarea } = setup({ keepText: () => true });
+  dictate('hello');
+  settle();
+  assert.deepStrictEqual(sent, ['hello']);
+  assert.strictEqual(textarea.value, 'hello');
+});
+
+test('the text is cleared after settling by default', () => {
+  const { dictate, settle, textarea } = setup();
+  dictate('hello');
+  settle();
+  assert.strictEqual(textarea.value, '');
+});
+
+test('a revision after settling replaces the kept text instead of repeating it', () => {
+  const { dictate, settle, sent } = setup({ keepText: () => true });
+  dictate('hello');
+  settle();
+  dictate('hello world', 'insertReplacementText');
+  settle();
+  dictate('Hello world', 'insertReplacementText');
+  settle();
+  assert.deepStrictEqual(sent, ['hello', ' world', '\x7f'.repeat(11) + 'Hello world']);
+});
+
+test('input types the caller does not want held pass through to the terminal', () => {
+  const { dictate, sent, pending } = setup({ holdsInputType: (inputType) => inputType === 'insertCompositionText' });
+  const replacement = dictate('hello', 'insertReplacementText');
+  assert.strictEqual(replacement.stopped, false);
+  assert.strictEqual(pending(), false);
+  assert.deepStrictEqual(sent, []);
+});
+
+test('composition input is still held when other input types pass through', () => {
+  const { dictate, settle, sent } = setup({
+    holdsInputType: (inputType) => inputType === 'insertCompositionText',
+    keepText: () => true,
+  });
+  dictate('ni', 'insertCompositionText');
+  dictate('nihao', 'insertCompositionText');
+  assert.deepStrictEqual(sent, []);
+  settle();
+  assert.deepStrictEqual(sent, ['nihao']);
+});
+
+test('isCompositionInput recognises composition input types only', () => {
+  assert.strictEqual(Dictation.isCompositionInput('insertCompositionText'), true);
+  assert.strictEqual(Dictation.isCompositionInput('insertFromComposition'), true);
+  assert.strictEqual(Dictation.isCompositionInput('insertReplacementText'), false);
+  assert.strictEqual(Dictation.isCompositionInput('insertText'), false);
 });
 
 test('a replacement of the held text sends deletes before the new text', () => {
