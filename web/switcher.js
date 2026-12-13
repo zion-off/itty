@@ -237,34 +237,40 @@ const Switcher = (() => {
             el.setAttribute(Dom.attr.role, Role.separator);
             return el;
         };
-        const notificationsDivider = divider();
-        const notificationsNote = label(ClassName.rowNote, '');
-        const notificationsTrack = label(ClassName.switchTrack, '');
-        notificationsTrack.setAttribute(Dom.attr.hidden, 'true');
-        const notificationsText = document.createElement('span');
-        notificationsText.className = ClassName.rowText;
-        notificationsText.append(label(ClassName.rowName, Text.notifications), notificationsNote);
-        const notificationsRow = document.createElement('button');
-        notificationsRow.type = 'button';
-        notificationsRow.className = ClassName.toggleRow;
-        notificationsRow.setAttribute(Dom.attr.role, Role.checkbox);
-        notificationsRow.append(notificationsText, notificationsTrack);
-        notificationsRow.addEventListener(Dom.event.pointerDown, keepFocus);
-        notificationsRow.addEventListener(Dom.event.click, () => notifications.toggle());
-        const notificationsSwitch = Toggle.create({ root: notificationsRow, track: notificationsTrack, checked: false });
-        const updateNotifications = ({ animate }) => {
-            const { checked, enabled, busy, note } = notifications.state();
-            notificationsRow.setAttribute(Dom.attr.checked, String(checked));
-            notificationsRow.setAttribute(BUSY_ATTR, String(busy));
-            notificationsRow.disabled = !enabled;
-            notificationsNote.textContent = note;
-            notificationsNote.hidden = note === '';
-            notificationsSwitch.setChecked(checked, { animate });
+        const switchRow = (name, onClick) => {
+            const note = label(ClassName.rowNote, '');
+            const track = label(ClassName.switchTrack, '');
+            track.setAttribute(Dom.attr.hidden, 'true');
+            const text = document.createElement('span');
+            text.className = ClassName.rowText;
+            text.append(label(ClassName.rowName, name), note);
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = ClassName.toggleRow;
+            row.setAttribute(Dom.attr.role, Role.checkbox);
+            row.append(text, track);
+            row.addEventListener(Dom.event.pointerDown, keepFocus);
+            row.addEventListener(Dom.event.click, onClick);
+            const control = Toggle.create({ root: row, track, checked: false });
+            return {
+                row,
+                show({ checked, enabled, busy, note: message }, { animate }) {
+                    row.setAttribute(Dom.attr.checked, String(checked));
+                    row.setAttribute(BUSY_ATTR, String(busy));
+                    row.disabled = !enabled;
+                    note.textContent = message;
+                    note.hidden = message === '';
+                    control.setChecked(checked, { animate });
+                },
+            };
         };
+        const settingsDivider = divider();
+        const notificationsSwitch = switchRow(Text.notifications, () => notifications.toggle());
+        const updateNotifications = ({ animate }) => notificationsSwitch.show(notifications.state(), { animate });
         const renderSessions = () => {
             const { current, sessions: names } = sessions.state();
             menu.setAttribute(Dom.attr.label, Text.sessionsMenuLabel);
-            sessionsPage.replaceChildren(...names.map((name) => sessionRow(name, current)), notificationsDivider, notificationsRow);
+            sessionsPage.replaceChildren(...names.map((name) => sessionRow(name, current)), settingsDivider, notificationsSwitch.row);
         };
         const renderWindows = (session) => {
             const back = button(ClassName.back, () => closeWindows());
