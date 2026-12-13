@@ -20,6 +20,7 @@
     const StorageKey = Object.freeze({
         dockPlacement: 'itty.dock.placement',
         switcherPlacement: 'itty.switcher.placement',
+        predictiveText: 'itty.predictive',
     });
     const CssVar = Object.freeze({
         appHeight: '--app-height',
@@ -104,11 +105,21 @@
         send: sendControl,
         onChange: () => switcher.refreshNotifications(),
     });
+    const predictive = PredictiveText.create({
+        textarea: termTextarea,
+        storage: localStorage,
+        key: StorageKey.predictiveText,
+        onChange: () => {
+            if (keyboard.isShowing())
+                keyboard.show();
+        },
+    });
     const switcher = Switcher.create({
         root: switcherElement,
         area: app,
         sessions,
         notifications,
+        predictive,
         send: sendControl,
         ignoreClick: () => switcherPosition.ignoreClick(),
     });

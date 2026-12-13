@@ -41,6 +41,7 @@ const Switcher = (() => {
         newWindow: 'New window',
         switchSession: 'Switch session',
         notifications: 'notifications',
+        predictiveText: 'predictive text',
     });
     const Var = Object.freeze({
         depth: '--depth',
@@ -62,7 +63,7 @@ const Switcher = (() => {
     const PLUS = Dom.icon(STROKE_WIDTH, '<path d="M12 5v14M5 12h14"/>');
     const CLOSE = Dom.icon(STROKE_WIDTH, '<path d="M6 6l12 12M18 6L6 18"/>');
     const keepFocus = (event) => event.preventDefault();
-    const create = ({ root, area, sessions, notifications, send, ignoreClick = () => false, }) => {
+    const create = ({ root, area, sessions, notifications, predictive, send, ignoreClick = () => false, }) => {
         const pill = Dom.query(root, Selector.pill, HTMLElement);
         const menu = Dom.query(root, Selector.menu, HTMLElement);
         const scrim = Dom.query(root, Selector.scrim, HTMLElement);
@@ -154,6 +155,7 @@ const Switcher = (() => {
             if (open) {
                 drilled = null;
                 updateNotifications({ animate: false });
+                updatePredictive({ animate: false });
                 renderSessions();
                 showPage({ animate: false });
                 place();
@@ -266,11 +268,16 @@ const Switcher = (() => {
         };
         const settingsDivider = divider();
         const notificationsSwitch = switchRow(Text.notifications, () => notifications.toggle());
+        const predictiveSwitch = switchRow(Text.predictiveText, () => {
+            predictive.toggle();
+            updatePredictive({ animate: true });
+        });
         const updateNotifications = ({ animate }) => notificationsSwitch.show(notifications.state(), { animate });
+        const updatePredictive = ({ animate }) => predictiveSwitch.show({ checked: predictive.enabled(), enabled: true, busy: false, note: '' }, { animate });
         const renderSessions = () => {
             const { current, sessions: names } = sessions.state();
             menu.setAttribute(Dom.attr.label, Text.sessionsMenuLabel);
-            sessionsPage.replaceChildren(...names.map((name) => sessionRow(name, current)), settingsDivider, notificationsSwitch.row);
+            sessionsPage.replaceChildren(...names.map((name) => sessionRow(name, current)), settingsDivider, notificationsSwitch.row, predictiveSwitch.row);
         };
         const renderWindows = (session) => {
             const back = button(ClassName.back, () => closeWindows());

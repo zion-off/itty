@@ -10,11 +10,17 @@ interface NotificationsToggle {
   toggle(): void;
 }
 
+interface PredictiveToggle {
+  enabled(): boolean;
+  toggle(): void;
+}
+
 interface SwitcherOptions {
   root: HTMLElement;
   area: HTMLElement;
   sessions: SessionsInstance;
   notifications: NotificationsToggle;
+  predictive: PredictiveToggle;
   send: (message: string) => void;
   ignoreClick?: () => boolean;
 }
@@ -74,6 +80,7 @@ const Switcher = (() => {
     newWindow: 'New window',
     switchSession: 'Switch session',
     notifications: 'notifications',
+    predictiveText: 'predictive text',
   });
 
   const Var = Object.freeze({
@@ -105,6 +112,7 @@ const Switcher = (() => {
     area,
     sessions,
     notifications,
+    predictive,
     send,
     ignoreClick = () => false,
   }: SwitcherOptions): SwitcherInstance => {
@@ -199,6 +207,7 @@ const Switcher = (() => {
       if (open) {
         drilled = null;
         updateNotifications({ animate: false });
+        updatePredictive({ animate: false });
         renderSessions();
         showPage({ animate: false });
         place();
@@ -319,9 +328,16 @@ const Switcher = (() => {
 
     const settingsDivider = divider();
     const notificationsSwitch = switchRow(Text.notifications, () => notifications.toggle());
+    const predictiveSwitch = switchRow(Text.predictiveText, () => {
+      predictive.toggle();
+      updatePredictive({ animate: true });
+    });
 
     const updateNotifications = ({ animate }: { animate: boolean }) =>
       notificationsSwitch.show(notifications.state(), { animate });
+
+    const updatePredictive = ({ animate }: { animate: boolean }) =>
+      predictiveSwitch.show({ checked: predictive.enabled(), enabled: true, busy: false, note: '' }, { animate });
 
     const renderSessions = () => {
       const { current, sessions: names } = sessions.state();
@@ -330,6 +346,7 @@ const Switcher = (() => {
         ...names.map((name) => sessionRow(name, current)),
         settingsDivider,
         notificationsSwitch.row,
+        predictiveSwitch.row,
       );
     };
 

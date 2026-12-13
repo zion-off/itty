@@ -31,6 +31,8 @@ itty serve
 
 Add the page to your home screen from the browser's share menu.
 
+Predictive text is on by default. To turn it off, tap the session pill at the top and use the predictive text switch at the bottom of the menu. The choice is kept on the phone.
+
 ## Notifications
 
 `itty notify` sends a notification to every phone that turned notifications on.

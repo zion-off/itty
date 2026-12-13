@@ -24,6 +24,7 @@ type FailedAttempt = Extract<AttemptResult<string>, { status: typeof AttemptStat
   const StorageKey = Object.freeze({
     dockPlacement: 'itty.dock.placement',
     switcherPlacement: 'itty.switcher.placement',
+    predictiveText: 'itty.predictive',
   });
 
   const CssVar = Object.freeze({
@@ -114,11 +115,20 @@ type FailedAttempt = Extract<AttemptResult<string>, { status: typeof AttemptStat
     send: sendControl,
     onChange: () => switcher.refreshNotifications(),
   });
+  const predictive = PredictiveText.create({
+    textarea: termTextarea,
+    storage: localStorage,
+    key: StorageKey.predictiveText,
+    onChange: () => {
+      if (keyboard.isShowing()) keyboard.show();
+    },
+  });
   const switcher = Switcher.create({
     root: switcherElement,
     area: app,
     sessions,
     notifications,
+    predictive,
     send: sendControl,
     ignoreClick: () => switcherPosition.ignoreClick(),
   });
