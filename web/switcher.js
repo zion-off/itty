@@ -42,14 +42,27 @@ const Switcher = (() => {
         switchSession: 'Switch session',
         notifications: 'notifications',
     });
-    const Var = Object.freeze({ depth: '--depth', pagesHeight: '--pages-height' });
+    const Var = Object.freeze({
+        depth: '--depth',
+        pagesHeight: '--pages-height',
+        menuLeft: '--menu-left',
+        menuTop: '--menu-top',
+        menuBottom: '--menu-bottom',
+        menuMaxHeight: '--menu-max-height',
+        menuOriginX: '--menu-origin-x',
+        menuOriginY: '--menu-origin-y',
+    });
+    const MENU_GAP_PX = 6;
+    const MENU_EDGE_PX = 8;
+    const AUTO = 'auto';
+    const px = (value) => `${value}px`;
     const CHECK = Dom.icon(STROKE_WIDTH, '<path d="M5 12.5l4.5 4.5L19 7.5"/>');
     const CHEVRON_RIGHT = Dom.icon(STROKE_WIDTH, '<path d="M9 6l6 6-6 6"/>');
     const CHEVRON_LEFT = Dom.icon(STROKE_WIDTH, '<path d="M15 6l-6 6 6 6"/>');
     const PLUS = Dom.icon(STROKE_WIDTH, '<path d="M12 5v14M5 12h14"/>');
     const CLOSE = Dom.icon(STROKE_WIDTH, '<path d="M6 6l12 12M18 6L6 18"/>');
     const keepFocus = (event) => event.preventDefault();
-    const create = ({ root, sessions, notifications, send, ignoreClick = () => false }) => {
+    const create = ({ root, area, sessions, notifications, send, ignoreClick = () => false, }) => {
         const pill = Dom.query(root, Selector.pill, HTMLElement);
         const menu = Dom.query(root, Selector.menu, HTMLElement);
         const scrim = Dom.query(root, Selector.scrim, HTMLElement);
@@ -101,6 +114,36 @@ const Switcher = (() => {
                 depth.set(depthTarget);
             fitHeight({ animate });
         };
+        const relativeTo = (outer, inner) => ({
+            top: inner.top - outer.top,
+            bottom: inner.bottom - outer.top,
+            left: inner.left - outer.left,
+            right: inner.right - outer.left,
+        });
+        const place = () => {
+            const frame = root.getBoundingClientRect();
+            const padding = getComputedStyle(root);
+            const areaBox = relativeTo(frame, area.getBoundingClientRect());
+            const placement = MenuPlacement.compute({
+                anchor: relativeTo(frame, pill.getBoundingClientRect()),
+                bounds: {
+                    top: areaBox.top + parseFloat(padding.paddingTop),
+                    bottom: areaBox.bottom - MENU_EDGE_PX,
+                    left: parseFloat(padding.paddingLeft),
+                    right: frame.width - parseFloat(padding.paddingRight),
+                },
+                menu: { width: menu.offsetWidth, height: menu.scrollHeight },
+                gap: MENU_GAP_PX,
+            });
+            const below = placement.side === MenuSide.below;
+            Dom.setVar(menu, Var.menuLeft, px(placement.left));
+            Dom.setVar(menu, Var.menuTop, below ? px(placement.edge) : AUTO);
+            Dom.setVar(menu, Var.menuBottom, below ? AUTO : px(frame.height - placement.edge));
+            Dom.setVar(menu, Var.menuMaxHeight, px(placement.maxHeight));
+            Dom.setVar(menu, Var.menuOriginX, px(placement.originX));
+            Dom.setVar(menu, Var.menuOriginY, below ? 'top' : 'bottom');
+            menu.dataset['side'] = placement.side;
+        };
         const setOpen = (next) => {
             if (open === next)
                 return;
@@ -113,6 +156,8 @@ const Switcher = (() => {
                 updateNotifications({ animate: false });
                 renderSessions();
                 showPage({ animate: false });
+                place();
+                console.info('itty: session menu opened', menu.dataset['side']);
                 presence.show();
             }
             else {
@@ -305,6 +350,10 @@ const Switcher = (() => {
                     fitHeight({ animate: open });
                 showLabel();
                 console.info('itty: session', sessions.state().current);
+            },
+            reposition() {
+                if (open)
+                    place();
             },
             refreshNotifications() {
                 updateNotifications({ animate: open });

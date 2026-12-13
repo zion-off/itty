@@ -393,13 +393,13 @@ h1 {
 .session-menu {
   --presence: 0;
   position: absolute;
-  top: calc(100% - var(--space-1));
-  left: 0;
-  right: 0;
+  top: var(--menu-top, calc(100% - var(--space-1)));
+  bottom: var(--menu-bottom, auto);
+  left: var(--menu-left, 0);
   z-index: 2;
   width: min(20rem, calc(100% - 2 * var(--space-4)));
-  max-height: calc(var(--app-height, 100vh) - 6rem);
-  margin: 0 auto;
+  max-height: var(--menu-max-height, calc(var(--app-height, 100vh) - 6rem));
+  margin: 0;
   padding: var(--space-1);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -411,7 +411,7 @@ h1 {
   opacity: var(--presence);
   pointer-events: auto;
   transform: scale(calc(0.9 + 0.1 * var(--presence)));
-  transform-origin: top center;
+  transform-origin: var(--menu-origin-x, 50%) var(--menu-origin-y, top);
 }
 
 .session-pages {

@@ -17,6 +17,7 @@ const MODULES: Readonly<Record<string, string>> = {
   Momentum: 'momentum.js',
   Mouse: 'mouse.js',
   PillLayout: 'pilllayout.js',
+  MenuPlacement: 'menuplacement.js',
   Repeat: 'repeat.js',
   Reposition: 'reposition.js',
   Sessions: 'sessions.js',

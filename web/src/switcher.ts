@@ -5,6 +5,7 @@ interface NotificationsToggle {
 
 interface SwitcherOptions {
   root: HTMLElement;
+  area: HTMLElement;
   sessions: SessionsInstance;
   notifications: NotificationsToggle;
   send: (message: string) => void;
@@ -14,6 +15,7 @@ interface SwitcherOptions {
 interface SwitcherInstance {
   handle(update: SessionUpdate): void;
   refreshNotifications(): void;
+  reposition(): void;
   reset(): void;
 }
 
@@ -67,7 +69,21 @@ const Switcher = (() => {
     notifications: 'notifications',
   });
 
-  const Var = Object.freeze({ depth: '--depth', pagesHeight: '--pages-height' });
+  const Var = Object.freeze({
+    depth: '--depth',
+    pagesHeight: '--pages-height',
+    menuLeft: '--menu-left',
+    menuTop: '--menu-top',
+    menuBottom: '--menu-bottom',
+    menuMaxHeight: '--menu-max-height',
+    menuOriginX: '--menu-origin-x',
+    menuOriginY: '--menu-origin-y',
+  });
+
+  const MENU_GAP_PX = 6;
+  const MENU_EDGE_PX = 8;
+  const AUTO = 'auto';
+  const px = (value: number) => `${value}px`;
 
   const CHECK = Dom.icon(STROKE_WIDTH, '<path d="M5 12.5l4.5 4.5L19 7.5"/>');
   const CHEVRON_RIGHT = Dom.icon(STROKE_WIDTH, '<path d="M9 6l6 6-6 6"/>');
@@ -77,7 +93,14 @@ const Switcher = (() => {
 
   const keepFocus = (event: Event) => event.preventDefault();
 
-  const create = ({ root, sessions, notifications, send, ignoreClick = () => false }: SwitcherOptions): SwitcherInstance => {
+  const create = ({
+    root,
+    area,
+    sessions,
+    notifications,
+    send,
+    ignoreClick = () => false,
+  }: SwitcherOptions): SwitcherInstance => {
     const pill = Dom.query(root, Selector.pill, HTMLElement);
     const menu = Dom.query(root, Selector.menu, HTMLElement);
     const scrim = Dom.query(root, Selector.scrim, HTMLElement);
@@ -128,6 +151,38 @@ const Switcher = (() => {
       fitHeight({ animate });
     };
 
+    const relativeTo = (outer: DOMRect, inner: DOMRect): Box => ({
+      top: inner.top - outer.top,
+      bottom: inner.bottom - outer.top,
+      left: inner.left - outer.left,
+      right: inner.right - outer.left,
+    });
+
+    const place = () => {
+      const frame = root.getBoundingClientRect();
+      const padding = getComputedStyle(root);
+      const areaBox = relativeTo(frame, area.getBoundingClientRect());
+      const placement = MenuPlacement.compute({
+        anchor: relativeTo(frame, pill.getBoundingClientRect()),
+        bounds: {
+          top: areaBox.top + parseFloat(padding.paddingTop),
+          bottom: areaBox.bottom - MENU_EDGE_PX,
+          left: parseFloat(padding.paddingLeft),
+          right: frame.width - parseFloat(padding.paddingRight),
+        },
+        menu: { width: menu.offsetWidth, height: menu.scrollHeight },
+        gap: MENU_GAP_PX,
+      });
+      const below = placement.side === MenuSide.below;
+      Dom.setVar(menu, Var.menuLeft, px(placement.left));
+      Dom.setVar(menu, Var.menuTop, below ? px(placement.edge) : AUTO);
+      Dom.setVar(menu, Var.menuBottom, below ? AUTO : px(frame.height - placement.edge));
+      Dom.setVar(menu, Var.menuMaxHeight, px(placement.maxHeight));
+      Dom.setVar(menu, Var.menuOriginX, px(placement.originX));
+      Dom.setVar(menu, Var.menuOriginY, below ? 'top' : 'bottom');
+      menu.dataset['side'] = placement.side;
+    };
+
     const setOpen = (next: boolean) => {
       if (open === next) return;
       open = next;
@@ -139,6 +194,8 @@ const Switcher = (() => {
         updateNotifications({ animate: false });
         renderSessions();
         showPage({ animate: false });
+        place();
+        console.info('itty: session menu opened', menu.dataset['side']);
         presence.show();
       } else {
         presence.hide();
@@ -356,6 +413,9 @@ const Switcher = (() => {
         else fitHeight({ animate: open });
         showLabel();
         console.info('itty: session', sessions.state().current);
+      },
+      reposition() {
+        if (open) place();
       },
       refreshNotifications() {
         updateNotifications({ animate: open });

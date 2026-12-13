@@ -98,12 +98,29 @@
         store: Reposition.createStore(localStorage, StorageKey.dockPlacement),
         onPosition: (axis, value) => Dom.setVar(dockElement, CssVar.dockOffset(axis), `${value}px`),
     });
+    const sessions = Sessions.create();
+    const notifications = Notifications.create({
+        platform: BrowserPush.create(),
+        send: sendControl,
+        onChange: () => switcher.refreshNotifications(),
+    });
+    const switcher = Switcher.create({
+        root: switcherElement,
+        area: app,
+        sessions,
+        notifications,
+        send: sendControl,
+        ignoreClick: () => switcherPosition.ignoreClick(),
+    });
     const switcherPosition = Reposition.create({
         name: 'switcher',
         handle: sessionPill,
         bounds: pillLayout.topPill,
         store: Reposition.createStore(localStorage, StorageKey.switcherPlacement),
-        onPosition: (axis, value) => Dom.setVar(sessionPill, CssVar.pillOffset(axis), `${value}px`),
+        onPosition: (axis, value) => {
+            Dom.setVar(sessionPill, CssVar.pillOffset(axis), `${value}px`);
+            switcher.reposition();
+        },
     });
     new ResizeObserver(switcherPosition.refresh).observe(sessionPill);
     dockHandle.addEventListener(Dom.event.click, () => {
@@ -119,19 +136,6 @@
         send: sendText,
     });
     const attempts = Attempts.create({ timeoutMs: UNLOCK_TIMEOUT_MS });
-    const sessions = Sessions.create();
-    const notifications = Notifications.create({
-        platform: BrowserPush.create(),
-        send: sendControl,
-        onChange: () => switcher.refreshNotifications(),
-    });
-    const switcher = Switcher.create({
-        root: switcherElement,
-        sessions,
-        notifications,
-        send: sendControl,
-        ignoreClick: switcherPosition.ignoreClick,
-    });
     async function refreshCertWarning() {
         try {
             const res = await fetch('/status', { cache: 'no-store' });
@@ -250,6 +254,7 @@
         keyboard.refresh();
         dockPosition.refresh();
         switcherPosition.refresh();
+        switcher.reposition();
     }
     new ResizeObserver(() => {
         fit.fit();
